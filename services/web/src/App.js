@@ -4,14 +4,11 @@ import videojs from 'video.js';
 import 'video.js/dist/video-js.css';
 import './App.css';
 
-// --- VideoPlayer Component ---
-// A reusable wrapper around the Video.js player.
 const VideoPlayer = ({ options, onReady }) => {
   const videoRef = useRef(null);
   const playerRef = useRef(null);
 
   useEffect(() => {
-    // Make sure Video.js player is only initialized once
     if (!playerRef.current) {
       const videoElement = videoRef.current;
       if (!videoElement) return;
@@ -23,7 +20,6 @@ const VideoPlayer = ({ options, onReady }) => {
     }
   }, [options, onReady]);
 
-  // Dispose the Video.js player when the component unmounts
   useEffect(() => {
     const player = playerRef.current;
     return () => {
@@ -41,15 +37,12 @@ const VideoPlayer = ({ options, onReady }) => {
   );
 };
 
-
-// --- Main App Component ---
 function App() {
     const [rtspUrl, setRtspUrl] = useState('');
     const [streamUrl, setStreamUrl] = useState(null);
     const [message, setMessage] = useState('');
     const playerRef = useRef(null);
 
-    // Configuration for the Video.js player
     const videoJsOptions = {
       autoplay: true,
       controls: true,
@@ -57,11 +50,10 @@ function App() {
       fluid: true,
       sources: [{
         src: streamUrl,
-        type: 'application/x-mpegURL' // The type for HLS streams
+        type: 'application/x-mpegURL'
       }]
     };
 
-    // Callback for when the player is ready
     const handlePlayerReady = (player) => {
       playerRef.current = player;
       player.on('waiting', () => {
@@ -72,26 +64,20 @@ function App() {
       });
     };
 
-    // Form submission handler to start the stream
     const handleIngest = async (e) => {
       e.preventDefault();
       setMessage('Starting stream...');
-      setStreamUrl(null); // Clear previous stream
+      setStreamUrl(null);
 
       try {
-        // Send the RTSP URL to the ingest service.
-        // This is the corrected, full URL.
         await axios.post('http://localhost:8001/ingest', { rtsp_url: rtspUrl }, {
           headers: { 'Content-Type': 'application/json' }
         });
 
         setMessage('Stream started. It may take a few moments for the video to appear.');
-        
-        // The HLS stream will be available at the media-server's URL.
-        // We add a timestamp to the URL to break browser caching and ensure the new stream is loaded.
         setTimeout(() => {
           setStreamUrl(`http://localhost:8080/hls/stream.m3u8?t=${new Date().getTime()}`);
-        }, 3000); // Wait 3 seconds for FFmpeg to generate the first segments
+        }, 3000);
 
       } catch (error) {
         console.error('Error starting ingest:', error);
@@ -115,7 +101,6 @@ function App() {
                 </form>
                 {message && <p>{message}</p>}
                 <div className="video-container">
-                  {/* The VideoPlayer component is only rendered when streamUrl is set */}
                   {streamUrl && (
                     <VideoPlayer 
                       options={{...videoJsOptions, sources: [{src: streamUrl, type: 'application/x-mpegURL'}]}} 
